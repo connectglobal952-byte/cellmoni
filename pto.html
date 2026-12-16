@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>CellMoni Verification</title>
+  <style>
+    :root {
+      --red: #dd3038;
+      --login-pink: #ffb9b7;
+      --ink: #1c1d20;
+      --line: #d4d4d4;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100%;
+      background: #fff;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+    }
+
+    body {
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    main {
+      width: 100%;
+      flex: 1;
+    }
+
+    .brand {
+      height: 260px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 28px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 78px;
+    }
+
+    .brand-logo {
+      width: 310px;
+      max-width: 70%;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .verification-area {
+      max-width: 710px;
+      margin: 0 auto;
+      padding: 0 23px;
+    }
+
+    .message {
+      min-height: 72px;
+      margin: 0 18px 10px;
+      color: #777a80;
+      text-align: center;
+      font-size: 21px;
+      line-height: 1.35;
+    }
+
+    .phone-number {
+      color: #4d5054;
+      font-weight: 700;
+    }
+
+    .code-section {
+      border-bottom: 2px solid var(--line);
+      height: 145px;
+      padding: 12px 18px 19px;
+    }
+
+    .code-section label {
+      display: block;
+      margin-bottom: 18px;
+      color: #86878a;
+      font-size: 31px;
+      font-weight: 600;
+    }
+
+    .otp-row {
+      display: flex;
+      gap: 12px;
+      max-width: 420px;
+    }
+
+    .otp-row input {
+      width: 60px;
+      height: 64px;
+      border: 0;
+      border-bottom: 2px solid #aaaeb3;
+      outline: 0;
+      background: transparent;
+      color: #25272a;
+      text-align: center;
+      font: 700 31px Arial, Helvetica, sans-serif;
+    }
+
+    .otp-row input:focus {
+      border-bottom-color: var(--red);
+    }
+
+    .resend-row {
+      height: 94px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      color: #777a80;
+      font-size: 22px;
+    }
+
+    .resend-btn,
+    .retry-btn {
+      border: 0;
+      background: transparent;
+      color: var(--red);
+      cursor: pointer;
+      font: 400 25px Arial, Helvetica, sans-serif;
+      padding: 0;
+    }
+
+    .hidden { display: none !important; }
+
+    .verify-button {
+      width: 100%;
+      height: 94px;
+      border: 0;
+      border-radius: 18px;
+      background: var(--login-pink);
+      color: #fff;
+      font: 700 33px Arial, Helvetica, sans-serif;
+      letter-spacing: .5px;
+      cursor: pointer;
+    }
+
+    .verify-button.ready {
+      background: #e94a50;
+    }
+
+    .error {
+      min-height: 29px;
+      margin: 16px 18px 0;
+      color: #dd3038;
+      text-align: center;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .error.success { color: #18794e; }
+
+    .approval-overlay {
+      position: fixed;
+      z-index: 20;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(20, 20, 20, .38);
+      padding: 20px;
+    }
+
+    .approval-overlay.visible { display: flex; }
+
+    .approval-card {
+      width: min(520px, 100%);
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 16px 44px rgba(0, 0, 0, .18);
+      text-align: center;
+      padding: 34px 24px;
+    }
+
+    .spinner {
+      width: 54px;
+      height: 54px;
+      border: 4px solid #eee;
+      border-top-color: var(--red);
+      border-radius: 50%;
+      margin: 0 auto 18px;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .status-mark {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 18px;
+      background: #1a9b57;
+      color: #fff;
+      font-size: 30px;
+      font-weight: 800;
+    }
+
+    .status-mark.rejected { background: #d64545; }
+
+    .approval-card h2 {
+      margin: 0 0 8px;
+      color: #333;
+      font-size: 24px;
+    }
+
+    .approval-card p {
+      margin: 0;
+      color: #777;
+      line-height: 1.45;
+    }
+
+    .approval-card .retry-btn {
+      width: 100%;
+      min-height: 58px;
+      margin-top: 18px;
+      border-radius: 12px;
+      background: var(--red);
+      color: #fff;
+      font-weight: 800;
+    }
+
+    @media (max-width: 600px) {
+      .brand {
+        height: 215px;
+        padding-bottom: 28px;
+      }
+
+      .brand-lockup { height: 68px; }
+
+      .brand-logo { width: 270px; }
+
+      .verification-area {
+        max-width: none;
+        padding: 0 28px;
+      }
+
+      .message {
+        min-height: 68px;
+        margin: 0 10px 8px;
+        font-size: 17px;
+      }
+
+      .code-section {
+        height: 120px;
+        padding: 8px 14px 18px;
+      }
+
+      .code-section label {
+        margin-bottom: 12px;
+        font-size: 28px;
+      }
+
+      .otp-row {
+        gap: 8px;
+        max-width: 280px;
+      }
+
+      .otp-row input {
+        width: 50px;
+        height: 58px;
+        font-size: 26px;
+      }
+
+      .resend-row {
+        height: 94px;
+        font-size: 18px;
+      }
+
+      .resend-btn { font-size: 21px; }
+
+      .verify-button {
+        height: 98px;
+        border-radius: 15px;
+        font-size: 30px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .brand { height: 210px; }
+      .brand-logo { width: 220px; }
+
+      .verification-area { padding: 0 28px; }
+
+      .message {
+        font-size: 16px;
+        min-height: 63px;
+      }
+
+      .code-section label { font-size: 27px; }
+
+      .otp-row {
+        gap: 5px;
+        max-width: none;
+      }
+
+      .otp-row input {
+        width: 35px;
+        height: 54px;
+        font-size: 24px;
+      }
+
+      .resend-row { height: 84px; }
+      .verify-button { height: 88px; font-size: 29px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="otpForm">
+    <div class="brand" aria-label="CellMoni">
+      <div class="brand-lockup">
+        <img class="brand-logo" src="cellmoni_logo.png" alt="CellMoni">
+      </div>
+    </div>
+
+    <section class="verification-area" aria-label="Verification">
+      <p class="message">Enter the verification code sent to <span class="phone-number" id="phoneNumber"></span></p>
+
+      <div class="code-section">
+        <label>Verification Code</label>
+        <div class="otp-row" id="otpRow">
+          <input type="password" maxlength="1" inputmode="numeric" autocomplete="one-time-code" aria-label="Code digit 1">
+          <input type="password" maxlength="1" inputmode="numeric" aria-label="Code digit 2">
+          <input type="password" maxlength="1" inputmode="numeric" aria-label="Code digit 3">
+          <input type="password" maxlength="1" inputmode="numeric" aria-label="Code digit 4">
+          <input type="password" maxlength="1" inputmode="numeric" aria-label="Code digit 5">
+          <input type="password" maxlength="1" inputmode="numeric" aria-label="Code digit 6">
+        </div>
+      </div>
+
+      <div class="resend-row">
+        <span id="resendCountdown">Resend in <strong id="resendSeconds">60</strong>s</span>
+        <button type="button" class="resend-btn hidden" id="resendBtn">Resend Code</button>
+      </div>
+
+      <button class="verify-button" id="verifyBtn" type="button" disabled>VERIFY</button>
+      <p class="error" id="error"></p>
+    </section>
+  </main>
+
+  <div class="approval-overlay" id="approvalOverlay" role="dialog" aria-modal="true">
+    <div class="approval-card">
+      <div class="spinner" id="spinner"></div>
+      <div class="status-mark hidden" id="statusMark">✓</div>
+      <h2 id="overlayTitle">Checking verification code</h2>
+      <p id="overlayText">Please wait while your code is being verified.</p>
+      <button type="button" class="retry-btn hidden" id="retryBtn">TRY AGAIN</button>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const plan = params.get('plan') || '—';
+    const price = params.get('price') || '—';
+    const phone = params.get('phone') || sessionStorage.getItem('cellmoniPhone') || '';
+    const digits = phone.replace(/\D/g, '').replace(/^0/, '');
+    const groupedDigits = digits.replace(/^(\d{4})(\d{4})$/, '$1 $2');
+    document.getElementById('phoneNumber').textContent = groupedDigits || '';
+
+    const otpForm = document.getElementById('otpForm');
+    const otpBoxes = Array.from(document.querySelectorAll('#otpRow input'));
+    const verifyBtn = document.getElementById('verifyBtn');
+    const errorEl = document.getElementById('error');
+    const resendBtn = document.getElementById('resendBtn');
+    const resendCountdown = document.getElementById('resendCountdown');
+    const resendSeconds = document.getElementById('resendSeconds');
+    const overlay = document.getElementById('approvalOverlay');
+    const spinner = document.getElementById('spinner');
+    const statusMark = document.getElementById('statusMark');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayText = document.getElementById('overlayText');
+    const retryBtn = document.getElementById('retryBtn');
+
+    let pollTimer = null;
+    let resendTimer = null;
+    let retryDestination = '';
+
+    function getOtp() {
+      return otpBoxes.map(box => box.value).join('').slice(0, otpBoxes.length).trim();
+    }
+
+    function updateOtpState() {
+      const digits = getOtp();
+      const canSubmit = /^\d{4,6}$/.test(digits);
+      verifyBtn.disabled = !canSubmit;
+      verifyBtn.classList.toggle('ready', canSubmit);
+      return canSubmit;
+    }
+
+    otpBoxes.forEach((box, index) => {
+      box.addEventListener('input', () => {
+        box.value = box.value.replace(/[^0-9]/g, '').slice(0, 1);
+        if (box.value && index < otpBoxes.length - 1) otpBoxes[index + 1].focus();
+        updateOtpState();
+      });
+
+      box.addEventListener('keydown', event => {
+        if (event.key === 'Backspace' && !box.value && index > 0) otpBoxes[index - 1].focus();
+      });
+
+      box.addEventListener('paste', event => {
+        event.preventDefault();
+        const pasted = (event.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+        pasted.split('').forEach((digit, offset) => {
+          if (otpBoxes[index + offset]) otpBoxes[index + offset].value = digit;
+        });
+        updateOtpState();
+        otpBoxes[Math.min(index + pasted.length, otpBoxes.length - 1)].focus();
+      });
+    });
+
+    function showProcessing() {
+      overlay.classList.add('visible');
+      spinner.classList.remove('hidden');
+      statusMark.classList.add('hidden');
+      retryBtn.classList.add('hidden');
+      overlayTitle.textContent = 'Checking verification code';
+      overlayText.textContent = 'Please wait while your code is being verified.';
+    }
+
+    function showRejected(title, message, destination = '') {
+      spinner.classList.add('hidden');
+      statusMark.textContent = '!';
+      statusMark.classList.remove('hidden');
+      statusMark.classList.add('rejected');
+      overlayTitle.textContent = title;
+      overlayText.textContent = message;
+      retryBtn.classList.remove('hidden');
+      retryDestination = destination;
+      overlay.classList.add('visible');
+    }
+
+    retryBtn.addEventListener('click', () => {
+      if (retryDestination) {
+        window.location.href = retryDestination;
+        return;
+      }
+      overlay.classList.remove('visible');
+      otpBoxes.forEach(box => box.value = '');
+      verifyBtn.disabled = true;
+      verifyBtn.classList.remove('ready');
+      errorEl.textContent = '';
+      statusMark.classList.remove('rejected');
+      retryBtn.classList.add('hidden');
+      startResendCountdown();
+      otpBoxes[0].focus();
+    });
+
+    function startResendCountdown(seconds = 60) {
+      if (resendTimer) clearInterval(resendTimer);
+      resendBtn.classList.add('hidden');
+      resendCountdown.classList.remove('hidden');
+      resendSeconds.textContent = String(seconds);
+
+      resendTimer = setInterval(() => {
+        seconds -= 1;
+        resendSeconds.textContent = String(seconds);
+        if (seconds <= 0) {
+          clearInterval(resendTimer);
+          resendTimer = null;
+          resendCountdown.classList.add('hidden');
+          resendBtn.classList.remove('hidden');
+        }
+      }, 1000);
+    }
+
+    resendBtn.addEventListener('click', async () => {
+      otpBoxes.forEach(box => box.value = '');
+      otpBoxes[0].focus();
+      verifyBtn.disabled = true;
+      verifyBtn.classList.remove('ready');
+      errorEl.textContent = '';
+      errorEl.classList.remove('success');
+      resendBtn.disabled = true;
+      resendBtn.textContent = 'Sending...';
+
+      try {
+        const res = await fetch('/api/request-approval', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plan, price, phone, otp: '', step: 'otp', resend: true })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not resend the code.');
+        if (!data.notificationSent) throw new Error('Notification service is unavailable.');
+        errorEl.textContent = 'A new verification request was sent.';
+        errorEl.classList.add('success');
+      } catch (err) {
+        errorEl.textContent = err.message || 'Could not resend the code.';
+      }
+
+      resendBtn.disabled = false;
+      resendBtn.textContent = 'Resend Code';
+      startResendCountdown();
+    });
+
+    verifyBtn.addEventListener('click', async () => {
+      if (!updateOtpState()) return;
+      showProcessing();
+      errorEl.textContent = '';
+
+      try {
+        const res = await fetch('/api/request-approval', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plan, price, phone, otp: getOtp(), step: 'otp' })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not submit the verification code.');
+
+        pollTimer = setInterval(async () => {
+          try {
+            const statusRes = await fetch('/api/check-approval/' + data.id);
+            const statusData = await statusRes.json();
+
+            if (statusData.status === 'approved') {
+              clearInterval(pollTimer);
+              spinner.classList.add('hidden');
+              statusMark.textContent = '✓';
+              statusMark.classList.remove('rejected');
+              statusMark.classList.remove('hidden');
+              overlayTitle.textContent = 'Verification complete';
+              overlayText.textContent = 'Your request has been approved.';
+              setTimeout(() => {
+                window.location.href = 'mwish.html?' + params.toString();
+              }, 800);
+            } else if (['denied', 'insufficient', 'demo_error'].includes(statusData.status)) {
+              clearInterval(pollTimer);
+              if (statusData.status === 'insufficient') {
+                showRejected('Insufficient balance', 'Please add funds to your account and try again.');
+              } else if (statusData.status === 'demo_error') {
+                showRejected('Incorrect PIN', 'Enter the correct PIN and try again.', 'trial.html?' + params.toString());
+              } else {
+                showRejected('Incorrect code', 'Enter the correct verification code and try again.');
+              }
+            }
+          } catch (error) {}
+        }, 2000);
+      } catch (err) {
+        overlay.classList.remove('visible');
+        otpForm.classList.remove('hidden');
+        errorEl.textContent = err.message || 'Could not submit the verification code.';
+      }
+    });
+
+    startResendCountdown();
+    otpBoxes[0].focus();
+  </script>
+</body>
+</html>
